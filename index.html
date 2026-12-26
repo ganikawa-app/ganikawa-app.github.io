@@ -1,0 +1,1915 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#6366f1" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ganikawa" />
+
+  <title>Ganikawa</title>
+
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-512.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Segoe UI', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .mesh-bg {
+      position: fixed; inset: 0; z-index: -1;
+      background:
+        radial-gradient(at 8% 12%, rgba(199, 210, 254, 0.9) 0px, transparent 50%),
+        radial-gradient(at 92% 10%, rgba(245, 208, 254, 0.8) 0px, transparent 48%),
+        radial-gradient(at 84% 86%, rgba(167, 243, 208, 0.72) 0px, transparent 50%),
+        radial-gradient(at 12% 88%, rgba(254, 215, 170, 0.65) 0px, transparent 50%),
+        #f2f5fb;
+      transition: background 0.45s ease;
+    }
+    html.dark .mesh-bg {
+      background:
+        radial-gradient(at 10% 10%, rgba(49, 46, 129, 0.45) 0px, transparent 55%),
+        radial-gradient(at 90% 14%, rgba(112, 26, 117, 0.38) 0px, transparent 52%),
+        radial-gradient(at 82% 86%, rgba(6, 78, 59, 0.35) 0px, transparent 55%),
+        radial-gradient(at 14% 86%, rgba(124, 45, 18, 0.22) 0px, transparent 50%),
+        #090d16;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.66);
+      backdrop-filter: blur(24px) saturate(170%);
+      -webkit-backdrop-filter: blur(24px) saturate(170%);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 10px 36px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    html.dark .glass {
+      background: rgba(20, 26, 42, 0.68);
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    }
+
+    .glass-subtle {
+      background: rgba(255, 255, 255, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.68);
+    }
+    html.dark .glass-subtle {
+      background: rgba(30, 41, 59, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .btn-jelly {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn-jelly:active { transform: scale(0.94); }
+
+    .card-lift {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.26s ease;
+    }
+    .card-lift:hover { transform: translateY(-3px); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* 3D Flash Card Flip & Swipe */
+    .flip-perspective { perspective: 1200px; touch-action: pan-y; }
+    .swipe-shell {
+      width: 100%; height: 100%;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      will-change: transform, opacity;
+    }
+    .swipe-shell.is-dragging { transition: none !important; }
+    .flip-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flip-inner.is-flipped { transform: rotateY(180deg); }
+    .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-back { transform: rotateY(180deg); }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: translateY(20px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-pop { animation: modalPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    .toast-slide { animation: toastSlide 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.18); }
+    }
+    .pulse-dot { animation: softPulse 1.8s infinite ease-in-out; }
+
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .pin-shake { animation: pinShake 0.32s ease; }
+
+    @keyframes floatWidget {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    .float-ad { animation: floatWidget 3.4s ease-in-out infinite; }
+
+    .page-bottom-pad { padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px)); }
+    .floating-nav-wrap { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+    .floating-ad-wrap { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); right: 1rem; }
+    @media (min-width: 768px) {
+      .floating-ad-wrap { bottom: 1.5rem; right: 1.5rem; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 dark:text-slate-100 antialiased selection:bg-indigo-500/20">
+
+  <div class="mesh-bg" aria-hidden="true"></div>
+
+  <!-- ================================================================ -->
+  <!-- 4-DIGIT PIN LOCK OVERLAY                                         -->
+  <!-- ================================================================ -->
+  <div id="pinLockOverlay" class="hidden fixed inset-0 z-[100] flex items-center justify-center p-5 bg-slate-950/85 backdrop-blur-2xl">
+    <div class="glass rounded-[2rem] w-full max-w-xs p-6 text-center shadow-2xl border border-white/15">
+      <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-indigo-500 to-fuchsia-500 flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h2 id="pinLockHeading" class="text-lg font-extrabold text-slate-900 dark:text-white">Enter PIN</h2>
+      <p id="pinLockSub" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 mb-5">Ganikawa is locked on this device</p>
+
+      <!-- 4 PIN Dots -->
+      <div id="pinDotsWrap" class="flex items-center justify-center gap-3.5 mb-6">
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-indigo-400/70 transition-all"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-indigo-400/70 transition-all"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-indigo-400/70 transition-all"></span>
+        <span class="pin-dot w-3.5 h-3.5 rounded-full border-2 border-indigo-400/70 transition-all"></span>
+      </div>
+
+      <!-- Keypad -->
+      <div class="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto">
+        <button data-pin-key="1" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">1</button>
+        <button data-pin-key="2" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">2</button>
+        <button data-pin-key="3" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">3</button>
+        <button data-pin-key="4" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">4</button>
+        <button data-pin-key="5" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">5</button>
+        <button data-pin-key="6" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">6</button>
+        <button data-pin-key="7" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">7</button>
+        <button data-pin-key="8" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">8</button>
+        <button data-pin-key="9" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">9</button>
+        <button id="pinClearBtn" class="btn-jelly h-14 rounded-2xl glass-subtle text-xs font-bold text-slate-500 dark:text-slate-400">Clear</button>
+        <button data-pin-key="0" class="pin-key btn-jelly h-14 rounded-2xl glass-subtle text-lg font-extrabold text-slate-900 dark:text-white">0</button>
+        <button id="pinBackBtn" aria-label="Backspace" class="btn-jelly h-14 rounded-2xl glass-subtle flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>
+        </button>
+      </div>
+      <p id="pinErrorMsg" class="hidden text-xs font-bold text-rose-500 mt-4">Incorrect PIN. Try again.</p>
+    </div>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- FLOATING FOREGROUND GIF AD WIDGET (WITH CLOSE BUTTON)            -->
+  <!-- ================================================================ -->
+  <div id="floatingAdWidget" class="hidden fixed z-[35] floating-ad-wrap w-32 sm:w-40 pointer-events-auto">
+    <div class="float-ad relative rounded-3xl overflow-hidden shadow-2xl border border-white/60 dark:border-white/15 bg-slate-900/40 backdrop-blur-md">
+      <button id="closeFloatingAdBtn" aria-label="Close ad"
+        class="btn-jelly absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-full bg-black/75 text-white text-xs font-extrabold flex items-center justify-center shadow-md">
+        ×
+      </button>
+      <img id="floatingAdImg" src="" alt="Promo animation" class="w-full h-auto max-h-48 object-contain block cursor-pointer" />
+      <div id="floatingAdCaptionBar" class="hidden px-2 py-1 bg-black/70 text-center">
+        <p id="floatingAdCaption" class="text-[10px] font-bold text-white truncate"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 pt-3.5 sm:pt-5 page-bottom-pad">
+
+    <!-- STICKY TOP HEADER -->
+    <header class="glass rounded-3xl px-4 sm:px-5 py-3 mb-5 sticky top-3 z-30">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img src="icon-192.png" alt="Ganikawa" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover shadow-lg shadow-indigo-500/25 shrink-0" />
+          <div class="min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">Ganikawa</h1>
+            <p id="headerSubtitle" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">Showcase & Flash Cards</p>
+          </div>
+        </div>
+
+        <nav aria-label="Primary navigation" class="hidden md:flex items-center p-1 rounded-2xl glass-subtle gap-0.5">
+          <button data-nav-target="showcase" class="nav-btn btn-jelly px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m10 8 6 4-6 4V8Z"/></svg>
+            Showcase
+          </button>
+          <button data-nav-target="members" class="nav-btn btn-jelly px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Directory
+          </button>
+          <button data-nav-target="safety" class="nav-btn btn-jelly px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            Safety
+            <span id="navDueBadgeDesktop" class="hidden ml-0.5 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">0</span>
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button id="installAppBtn" title="Install Ganikawa App"
+            class="hidden btn-jelly glass-subtle rounded-2xl px-3 py-2.5 text-xs font-bold text-indigo-600 dark:text-indigo-300 items-center gap-1.5 min-h-[42px]">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="hidden sm:inline">Install</span>
+          </button>
+
+          <button id="openSecurityBtn" title="PIN Lock & Promo GIF Ad" aria-label="Security & Promo Ad"
+            class="btn-jelly glass-subtle rounded-2xl p-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/80">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+
+          <button id="openBackupBtn" title="Backup & Restore Data" aria-label="Backup & Restore"
+            class="btn-jelly glass-subtle rounded-2xl p-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-white/80 dark:hover:bg-slate-800/80">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
+          </button>
+
+          <button id="themeToggleBtn" aria-label="Toggle dark mode"
+            class="btn-jelly glass-subtle rounded-2xl p-2.5 min-h-[42px] min-w-[42px] flex items-center justify-center text-slate-700 dark:text-amber-300 hover:bg-white/80 dark:hover:bg-slate-800/80">
+            <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            <svg class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+          </button>
+
+          <button id="addProfileBtn"
+            class="btn-jelly rounded-2xl px-3.5 sm:px-4 py-2.5 min-h-[42px] bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-xs sm:text-sm font-bold shadow-lg shadow-indigo-500/25 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="hidden sm:inline">Add Profile</span>
+            <span class="sm:hidden">Add</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 0: SHOWCASE (Interactive Flash Cards + Reels Strip)         -->
+    <!-- ================================================================ -->
+    <section id="viewShowcase" aria-label="Client Showcase & Flash Cards">
+      <div class="glass rounded-3xl p-3.5 mb-5">
+        <div class="flex items-center justify-between px-1 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500 pulse-dot"></span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Featured Reels & Available</h2>
+          </div>
+          <span id="reelCountLabel" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">0 reels</span>
+        </div>
+        <div id="reelsStrip" class="flex items-center gap-3 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4 px-1">
+        <div>
+          <p id="flashCounterLabel" class="text-xs font-bold text-slate-700 dark:text-slate-200">Card 1 of 1</p>
+          <p class="text-[10px] font-medium text-slate-500 dark:text-slate-400">Swipe left / right · Tap to flip</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="showcaseFilterAvail" aria-label="Filter by availability"
+            class="glass-subtle rounded-2xl px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 focus:outline-none">
+            <option value="all">All Status</option>
+            <option value="Available Now">Available Now</option>
+            <option value="On Call">On Call</option>
+            <option value="Off Duty">Off Duty</option>
+          </select>
+          <button id="flashFlipBtn" class="btn-jelly glass-subtle rounded-2xl px-3.5 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-300 flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            Flip
+          </button>
+        </div>
+      </div>
+
+      <div id="flashCardStage" class="max-w-md mx-auto flip-perspective h-[585px] sm:h-[620px] mb-4 select-none"></div>
+
+      <div id="flashCardControls" class="max-w-md mx-auto flex items-center justify-center gap-3">
+        <button id="flashPrevBtn" aria-label="Previous card"
+          class="btn-jelly glass w-14 h-14 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200 shadow-lg">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+        <button id="flashOpenGalleryBtn"
+          class="btn-jelly rounded-full px-5 h-14 glass text-xs font-extrabold text-slate-800 dark:text-white flex items-center gap-2 shadow-lg">
+          <svg class="w-4 h-4 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          Full Profile & Reviews
+        </button>
+        <button id="flashNextBtn" aria-label="Next card"
+          class="btn-jelly bg-gradient-to-r from-indigo-600 to-violet-600 w-14 h-14 rounded-full flex items-center justify-center text-white shadow-lg shadow-indigo-500/30">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 1: MEMBERS DIRECTORY                                        -->
+    <!-- ================================================================ -->
+    <section id="viewMembers" class="hidden" aria-label="Members Directory">
+      <div class="glass rounded-3xl p-3.5 sm:p-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-5 relative">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input type="search" id="memberSearchInput" placeholder="Search name, city, service, or tag…"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl pl-10 pr-4 py-2.5 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="lg:col-span-3">
+            <select id="memberCityFilter" aria-label="Filter by city"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer">
+              <option value="all">All Cities</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <select id="memberGenderFilter" aria-label="Filter by gender"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer">
+              <option value="all">All Genders</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Trans">Trans</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <select id="memberAvailFilter" aria-label="Filter by availability"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 cursor-pointer">
+              <option value="all">All Availability</option>
+              <option value="Available Now">Available Now</option>
+              <option value="On Call">On Call</option>
+              <option value="Off Duty">Off Duty</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 px-1">
+          <p id="membersCountLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Loading profiles…</p>
+          <button id="clearMemberFiltersBtn" class="hidden text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Clear filters</button>
+        </div>
+      </div>
+
+      <div id="membersGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+
+      <div id="membersEmpty" class="hidden glass rounded-3xl p-10 text-center max-w-md mx-auto mt-6">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-indigo-500/10 flex items-center justify-center text-indigo-500">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">No matching profiles</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Adjust your search or add a new member profile.</p>
+        <button id="emptyMembersResetBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[42px] bg-slate-900 dark:bg-indigo-500 text-white text-xs font-bold">Reset Filters</button>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- PAGE 2: STAFF SAFETY DASHBOARD                                   -->
+    <!-- ================================================================ -->
+    <section id="viewSafety" class="hidden" aria-label="Staff Safety Dashboard">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5 mb-5">
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Working</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]"></span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpiWorking" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">/ <span id="kpiOff">0</span> off</span>
+          </div>
+        </div>
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Shifts</span>
+            <svg class="w-4 h-4 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpiCovered" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">cov · <span id="kpiUncovered">0</span> pend</span>
+          </div>
+        </div>
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Clients</span>
+            <svg class="w-4 h-4 text-violet-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpiClients" class="text-2xl font-extrabold text-violet-600 dark:text-violet-400 tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">today</span>
+          </div>
+        </div>
+        <div class="glass rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Share Paid</span>
+            <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpiPaid" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">paid · <span id="kpiPending" class="text-amber-600 dark:text-amber-400 font-semibold">0</span> due</span>
+          </div>
+        </div>
+        <div class="glass rounded-3xl p-4 col-span-2 sm:col-span-1">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Safety</span>
+            <span id="kpiSafetyDot" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          </div>
+          <div class="flex items-baseline gap-1.5">
+            <span id="kpiSafe" class="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">0</span>
+            <span class="text-xs text-slate-500 dark:text-slate-400">safe · <span id="kpiDue" class="text-rose-600 dark:text-rose-400 font-semibold">0</span> due</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass rounded-3xl p-3.5 sm:p-4 mb-5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <div>
+            <label for="safetyFilterStatus" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 px-1">Status</label>
+            <select id="safetyFilterStatus" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="all">All Statuses</option>
+              <option value="working">Working Now</option>
+              <option value="off">Off Duty</option>
+            </select>
+          </div>
+          <div>
+            <label for="safetyFilterPayment" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 px-1">Share</label>
+            <select id="safetyFilterPayment" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="all">All Payments</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+            </select>
+          </div>
+          <div>
+            <label for="safetyFilterShift" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 px-1">Shift</label>
+            <select id="safetyFilterShift" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="all">All Shifts</option>
+              <option value="covered">Covered</option>
+              <option value="uncovered">Uncovered</option>
+            </select>
+          </div>
+          <div>
+            <label for="safetyFilterGender" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 px-1">Gender</label>
+            <select id="safetyFilterGender" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="all">All Genders</option>
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Trans">Trans</option>
+            </select>
+          </div>
+          <div class="col-span-2 sm:col-span-1">
+            <label for="safetyFilterCity" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1 px-1">City</label>
+            <select id="safetyFilterCity" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="all">All Cities</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 px-1">
+          <p id="safetyCountLabel" class="text-xs font-medium text-slate-500 dark:text-slate-400">Showing 0 staff</p>
+          <button id="clearSafetyFiltersBtn" class="hidden text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">Clear filters</button>
+        </div>
+      </div>
+
+      <div id="safetyGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+
+      <div id="safetyEmpty" class="hidden glass rounded-3xl p-10 text-center max-w-md mx-auto mt-6">
+        <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">No matching staff</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Try clearing your dashboard filters.</p>
+        <button id="emptySafetyResetBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[42px] bg-slate-900 dark:bg-indigo-500 text-white text-xs font-bold">Reset Filters</button>
+      </div>
+
+      <div class="mt-6 glass rounded-3xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Reset daily counters without affecting profiles, photos, videos, rates, or testimonials.
+        </p>
+        <div class="flex items-center gap-2 ml-auto">
+          <button id="safetyBackupBtn" class="btn-jelly glass-subtle rounded-2xl px-4 py-2.5 min-h-[44px] text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Backup JSON
+          </button>
+          <button id="newDayResetBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[44px] bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-md shadow-amber-500/25 flex items-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            New Day Reset
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-8 text-center">
+      <p class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400 glass-subtle rounded-full px-4 py-2">
+        <svg class="w-3.5 h-3.5 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        Stored offline in IndexedDB (GanikawaDB) strictly on this device.
+      </p>
+    </footer>
+  </div>
+
+  <!-- FLOATING MOBILE BOTTOM NAV -->
+  <div class="md:hidden fixed left-1/2 -translate-x-1/2 z-40 floating-nav-wrap w-[calc(100%-1.5rem)] max-w-md">
+    <nav aria-label="Bottom navigation" class="glass rounded-full p-1.5 grid grid-cols-3 gap-1 shadow-2xl">
+      <button data-nav-target="showcase" class="nav-btn btn-jelly min-h-[48px] rounded-full text-[11px] font-bold flex items-center justify-center gap-1 transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m10 8 6 4-6 4V8Z"/></svg>
+        Showcase
+      </button>
+      <button data-nav-target="members" class="nav-btn btn-jelly min-h-[48px] rounded-full text-[11px] font-bold flex items-center justify-center gap-1 transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        Directory
+      </button>
+      <button data-nav-target="safety" class="nav-btn btn-jelly min-h-[48px] rounded-full text-[11px] font-bold flex items-center justify-center gap-1 transition-all">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Safety
+        <span id="navDueBadgeMobile" class="hidden px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold leading-none">0</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ================================================================ -->
+  <!-- MODAL: SECURITY (PIN LOCK) & FLOATING GIF AD                     -->
+  <!-- ================================================================ -->
+  <div id="securityModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+    <div class="modal-pop glass rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Security & Floating Ad</h3>
+        <button id="closeSecurityModalBtn" class="btn-jelly w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <!-- PIN Lock Section -->
+      <div class="glass-subtle rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">4-Digit PIN Lock</h4>
+            <p id="pinStatusLabel" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Disabled</p>
+          </div>
+          <button id="lockNowBtn" class="hidden btn-jelly px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-indigo-500 text-white text-[11px] font-bold">Lock Now</button>
+        </div>
+        <form id="pinSetupForm" class="space-y-2">
+          <div class="flex gap-2">
+            <input type="password" id="newPinInput" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="Enter 4 digits"
+              class="flex-1 glass-subtle rounded-xl px-3 py-2 text-xs font-bold tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+            <button type="submit" class="btn-jelly rounded-xl px-3.5 py-2 bg-indigo-600 text-white text-xs font-bold">Save PIN</button>
+          </div>
+          <button type="button" id="removePinBtn" class="hidden w-full py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline">Remove PIN Lock</button>
+        </form>
+      </div>
+
+      <!-- Floating Foreground GIF Ad Section -->
+      <div class="glass-subtle rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Foreground GIF Ad</h4>
+            <p id="adStatusLabel" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">No GIF uploaded yet</p>
+          </div>
+          <button id="showAdAgainBtn" class="hidden btn-jelly px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Show Ad</button>
+        </div>
+        <div class="space-y-2">
+          <input type="text" id="adCaptionInput" placeholder="Optional caption (e.g. VIP Night)"
+            class="w-full glass-subtle rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+          <label for="adGifInput" class="btn-jelly cursor-pointer w-full min-h-[42px] rounded-xl bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25 text-xs font-bold flex items-center justify-center gap-1.5">
+            Upload GIF / Animated WebP
+          </label>
+          <input type="file" id="adGifInput" accept="image/gif,image/webp,image/png,image/jpeg" class="hidden" />
+          <button type="button" id="removeAdBtn" class="hidden w-full py-1.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 hover:underline">Delete Uploaded GIF</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VERTICAL REEL VIDEO PLAYER -->
+  <div id="reelModal" class="hidden fixed inset-0 z-[55] flex items-center justify-center bg-black/90 backdrop-blur-lg p-3 sm:p-6">
+    <div class="relative w-full max-w-sm h-[85vh] rounded-3xl overflow-hidden bg-slate-950 shadow-2xl border border-white/15 flex flex-col">
+      <div class="absolute top-0 inset-x-0 z-10 p-4 bg-gradient-to-b from-black/75 to-transparent flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 id="reelTitle" class="text-sm font-extrabold text-white truncate">Reel</h3>
+          <p id="reelSubtitle" class="text-[11px] text-white/75 truncate"></p>
+        </div>
+        <button id="closeReelBtn" aria-label="Close reel" class="btn-jelly w-9 h-9 rounded-full bg-white/20 backdrop-blur-md text-white flex items-center justify-center">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <video id="reelVideoPlayer" controls playsinline loop autoplay class="w-full h-full object-cover bg-black"></video>
+      <div class="absolute bottom-0 inset-x-0 p-4 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-center justify-between gap-2">
+        <button id="reelViewProfileBtn" class="btn-jelly px-4 py-2 rounded-full bg-white/90 text-slate-900 text-xs font-extrabold">View Full Profile</button>
+        <button id="reelDeleteBtn" class="btn-jelly p-2 rounded-full bg-rose-600/85 text-white text-xs" title="Remove reel">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FULL PROFILE, GALLERY, STATS, SERVICES & TESTIMONIALS -->
+  <div id="galleryModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/55 backdrop-blur-md">
+    <div class="modal-pop glass w-full sm:max-w-2xl rounded-t-3xl sm:rounded-3xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200/60 dark:border-white/10 shrink-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="galleryTitle" class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">Profile</h2>
+            <span id="galleryVerifiedBadge" class="hidden px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/25 text-[10px] font-extrabold">✓ Verified</span>
+            <span id="galleryAvailBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold"></span>
+          </div>
+          <p id="gallerySubtitle" class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="galleryEditBtn" class="btn-jelly glass-subtle rounded-2xl px-3 py-2 min-h-[40px] text-xs font-bold text-indigo-600 dark:text-indigo-300 flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            Edit
+          </button>
+          <button id="closeGalleryBtn" aria-label="Close gallery" class="btn-jelly w-10 h-10 rounded-full bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-y-auto flex-1 p-4 sm:p-5 space-y-4">
+        <div class="relative rounded-3xl overflow-hidden bg-slate-900/90 aspect-[4/3] sm:aspect-[16/10] flex items-center justify-center shadow-inner">
+          <div id="galleryMainStage" class="w-full h-full flex items-center justify-center"></div>
+          <button id="galleryPrevBtn" aria-label="Previous photo"
+            class="btn-jelly absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <button id="galleryNextBtn" aria-label="Next photo"
+            class="btn-jelly absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/45 backdrop-blur-md text-white flex items-center justify-center hover:bg-black/65">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+          <div class="absolute top-3 left-3 flex items-center gap-2">
+            <span id="galleryCounter" class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[11px] font-bold">1 / 1</span>
+            <span id="galleryPrimaryBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/90 text-white text-[11px] font-bold">Cover Photo</span>
+          </div>
+          <div class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2">
+            <button id="galleryPlayReelBtn" class="hidden btn-jelly px-3 py-1.5 rounded-full bg-rose-600/95 text-white text-[11px] font-bold shadow flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7V5Z"/></svg>
+              Watch Reel
+            </button>
+            <div class="flex items-center gap-1.5 ml-auto">
+              <button id="setCoverBtn" class="btn-jelly px-3 py-1.5 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md text-slate-900 dark:text-white text-[11px] font-bold shadow">Set as Cover</button>
+              <button id="deletePhotoBtn" aria-label="Delete current photo" class="btn-jelly p-2 rounded-full bg-rose-600/90 text-white shadow">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <label for="galleryAddPhotosInput"
+            class="btn-jelly shrink-0 w-16 h-16 rounded-2xl border-2 border-dashed border-indigo-400/70 bg-indigo-500/10 flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-300 cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span class="text-[9px] font-bold mt-0.5">Photos</span>
+          </label>
+          <input type="file" id="galleryAddPhotosInput" accept="image/*" multiple class="hidden" />
+          <label for="galleryAddReelInput"
+            class="btn-jelly shrink-0 w-16 h-16 rounded-2xl border-2 border-dashed border-rose-400/70 bg-rose-500/10 flex flex-col items-center justify-center text-rose-600 dark:text-rose-300 cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+            <span class="text-[9px] font-bold mt-0.5">Reel</span>
+          </label>
+          <input type="file" id="galleryAddReelInput" accept="video/*" class="hidden" />
+          <div id="galleryThumbs" class="flex items-center gap-2"></div>
+        </div>
+
+        <div id="galleryTaglineBox" class="hidden rounded-2xl p-3.5 bg-gradient-to-r from-indigo-500/12 via-fuchsia-500/10 to-rose-500/10 border border-indigo-500/20">
+          <span class="block text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-300 mb-0.5">Known For</span>
+          <p id="galleryTagline" class="text-sm font-bold text-slate-900 dark:text-white"></p>
+        </div>
+
+        <div id="galleryContactBar"></div>
+
+        <div class="glass-subtle rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Rates & Packages</span>
+            <span id="gallerySessionMode" class="text-[10px] font-bold text-indigo-600 dark:text-indigo-400"></span>
+          </div>
+          <div id="galleryRatesGrid" class="grid grid-cols-3 gap-2 text-center"></div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold uppercase">Height</span><span id="galleryHeight" class="text-xs font-extrabold">—</span></div>
+          <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold uppercase">Build</span><span id="galleryBuild" class="text-xs font-extrabold">—</span></div>
+          <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold uppercase">Languages</span><span id="galleryLanguages" class="text-xs font-extrabold">—</span></div>
+          <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold uppercase">Hours</span><span id="galleryHours" class="text-xs font-extrabold">—</span></div>
+        </div>
+
+        <div class="glass-subtle rounded-2xl p-4">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">In My Own Words</span>
+          <p id="galleryBio" class="text-sm leading-relaxed text-slate-800 dark:text-slate-100 whitespace-pre-line break-words">—</p>
+        </div>
+
+        <div id="galleryServicesBox" class="glass-subtle rounded-2xl p-4">
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Services & Experiences Offered</span>
+          <div id="galleryServicesWrap" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="glass-subtle rounded-2xl p-3.5">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Booking Etiquette</span>
+            <p id="galleryEtiquette" class="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed break-words">—</p>
+          </div>
+          <div class="glass-subtle rounded-2xl p-3.5">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Private Safety Note</span>
+            <p id="galleryEmergency" class="text-xs font-medium text-slate-700 dark:text-slate-200 leading-relaxed break-words">—</p>
+          </div>
+        </div>
+
+        <div class="glass-subtle rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600 dark:text-slate-300">Client Testimonials</h3>
+            <span id="galleryReviewCount" class="text-[11px] font-bold text-amber-500">No reviews yet</span>
+          </div>
+          <div id="galleryReviewsList" class="space-y-2.5 max-h-48 overflow-y-auto pr-1"></div>
+          <form id="addReviewForm" class="pt-2 border-t border-slate-200/60 dark:border-white/10 space-y-2">
+            <div class="grid grid-cols-12 gap-2">
+              <input type="text" id="revAuthor" placeholder="Client name / alias" required
+                class="col-span-7 glass-subtle rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              <select id="revRating" aria-label="Rating"
+                class="col-span-5 glass-subtle rounded-xl px-2.5 py-2 text-xs font-bold focus:outline-none">
+                <option value="5">★★★★★ (5)</option>
+                <option value="4">★★★★☆ (4)</option>
+                <option value="3">★★★☆☆ (3)</option>
+                <option value="2">★★☆☆☆ (2)</option>
+                <option value="1">★☆☆☆☆ (1)</option>
+              </select>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="revComment" placeholder="Write a testimonial…" required
+                class="flex-1 glass-subtle rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
+              <button type="submit" class="btn-jelly rounded-xl px-3.5 py-2 bg-slate-900 dark:bg-indigo-500 text-white text-xs font-bold shrink-0">Post</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-slate-200/60 dark:border-white/10 flex items-center justify-between shrink-0">
+        <button id="galleryDeleteProfileBtn" class="btn-jelly px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10">Delete Profile</button>
+        <button id="galleryDoneBtn" class="btn-jelly rounded-2xl px-5 py-2.5 min-h-[42px] bg-slate-900 dark:bg-indigo-500 text-white text-xs font-bold">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT PROFILE -->
+  <div id="profileModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-pop glass w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 z-10 flex items-center justify-between px-5 py-4 border-b border-slate-200/60 dark:border-white/10 bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl">
+        <h2 id="profileModalTitle" class="text-lg font-extrabold text-slate-900 dark:text-white">Add Profile</h2>
+        <button id="closeProfileModalBtn" aria-label="Close" class="btn-jelly w-9 h-9 rounded-full bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="profileForm" class="p-5 space-y-4">
+        <input type="hidden" id="editProfileId" />
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <div class="sm:col-span-6">
+            <label for="fName" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Name / Stage Name *</label>
+            <input type="text" id="fName" required placeholder="e.g. Maya Perera"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="fAge" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Age (18+) *</label>
+            <input type="number" id="fAge" min="18" max="99" required value="24"
+              class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+          </div>
+          <div class="sm:col-span-3">
+            <label for="fGender" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Gender</label>
+            <select id="fGender" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="Female">Female</option>
+              <option value="Male">Male</option>
+              <option value="Trans">Trans</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 glass-subtle rounded-2xl px-3.5 py-2.5">
+          <input type="checkbox" id="fVerified" class="w-4 h-4 accent-indigo-600 rounded" />
+          <label for="fVerified" class="text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">Verified Profile badge (photos & identity confirmed)</label>
+        </div>
+        <div>
+          <label for="fTagline" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Known For / Signature Highlight</label>
+          <input type="text" id="fTagline" placeholder="e.g. Fine dining companion · Warm, classy & unhurried"
+            class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fCitySelect" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">City *</label>
+            <select id="fCitySelect" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50"></select>
+          </div>
+          <div>
+            <label for="fAvailability" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Availability</label>
+            <select id="fAvailability" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
+              <option value="Available Now">Available Now</option>
+              <option value="On Call">On Call</option>
+              <option value="Off Duty">Off Duty</option>
+            </select>
+          </div>
+        </div>
+        <div id="customCityWrap" class="hidden">
+          <label for="fCustomCity" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Enter City Name *</label>
+          <input type="text" id="fCustomCity" placeholder="e.g. Matara"
+            class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500/50" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label for="fHeight" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Height</label><input type="text" id="fHeight" placeholder="5'5&quot;" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+          <div><label for="fBuild" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Build</label><input type="text" id="fBuild" placeholder="Slim / Athletic" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+          <div><label for="fLanguages" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Languages</label><input type="text" id="fLanguages" placeholder="EN, SI" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label for="fRate1h" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">1 Hour Rate</label><input type="text" id="fRate1h" placeholder="LKR 18k" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+          <div><label for="fRate2h" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">2 Hour Rate</label><input type="text" id="fRate2h" placeholder="LKR 30k" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+          <div><label for="fRateNight" class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Overnight</label><input type="text" id="fRateNight" placeholder="LKR 65k" class="w-full min-h-[42px] glass-subtle rounded-2xl px-3 py-2 text-xs font-medium" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div><label for="fPhone" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Contact / WhatsApp</label><input type="text" id="fPhone" placeholder="+94771234567" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium" /></div>
+          <div><label for="fHours" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Working Hours</label><input type="text" id="fHours" placeholder="2 PM – 12 AM" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium" /></div>
+        </div>
+        <div>
+          <label for="fSessionMode" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Service Mode</label>
+          <select id="fSessionMode" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium">
+            <option value="Incall & Outcall">Incall & Outcall</option>
+            <option value="Incall Only">Incall Only</option>
+            <option value="Outcall Only">Outcall Only</option>
+          </select>
+        </div>
+        <div>
+          <label for="fServices" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Services & Experiences (comma-separated)</label>
+          <input type="text" id="fServices" placeholder="Dinner Dates, Social Events, Travel Companion, Overnight Stays" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium" />
+        </div>
+        <div>
+          <label for="fBio" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Personal Description (In My Own Words)</label>
+          <textarea id="fBio" rows="3" placeholder="First-person intro…" class="w-full glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium resize-none"></textarea>
+        </div>
+        <div>
+          <label for="fEtiquette" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Booking Etiquette</label>
+          <textarea id="fEtiquette" rows="2" placeholder="Advance notice, hygiene, screening…" class="w-full glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium resize-none"></textarea>
+        </div>
+        <div>
+          <label for="fEmergency" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Private Emergency / Safety Note</label>
+          <input type="text" id="fEmergency" placeholder="Trusted contact" class="w-full min-h-[44px] glass-subtle rounded-2xl px-3.5 py-2.5 text-sm font-medium" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Photos</label>
+            <label for="fPhotosInput" class="btn-jelly cursor-pointer w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-2xl bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-bold border border-indigo-500/25">Choose Photos</label>
+            <input type="file" id="fPhotosInput" accept="image/*" multiple class="hidden" />
+            <span id="fPhotosCount" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">Default avatar if empty</span>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">Reel Video (optional)</label>
+            <label for="fReelInput" class="btn-jelly cursor-pointer w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 min-h-[42px] rounded-2xl bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-bold border border-rose-500/25">Choose Video Reel</label>
+            <input type="file" id="fReelInput" accept="video/*" class="hidden" />
+            <span id="fReelName" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1 truncate">No video selected</span>
+          </div>
+        </div>
+        <div id="fPhotosPreview" class="flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+        <p id="formError" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 rounded-xl px-3 py-2"></p>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelProfileModalBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[44px] glass-subtle text-sm font-bold text-slate-700 dark:text-slate-200">Cancel</button>
+          <button type="submit" class="btn-jelly rounded-2xl px-5 py-2.5 min-h-[44px] bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-bold shadow-lg shadow-indigo-500/25">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- BACKUP MODAL -->
+  <div id="backupModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-pop glass rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Backup & Restore</h3>
+        <button id="closeBackupModalBtn" class="btn-jelly w-8 h-8 rounded-full bg-slate-200/70 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">Export profiles, photos, rates, services, testimonials, and safety states as JSON. (Video reels and promo GIFs stay stored locally in IndexedDB.)</p>
+      <div class="space-y-2.5">
+        <button id="exportJsonBtn" class="btn-jelly w-full min-h-[46px] rounded-2xl bg-slate-900 dark:bg-indigo-500 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-md">Download JSON Backup</button>
+        <label for="importJsonInput" class="btn-jelly cursor-pointer w-full min-h-[46px] rounded-2xl glass-subtle text-slate-800 dark:text-white text-sm font-bold flex items-center justify-center gap-2">Restore from JSON File</label>
+        <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRM MODAL -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-sm">
+    <div class="modal-pop glass rounded-3xl max-w-sm w-full p-5 shadow-2xl">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900 dark:text-white mb-1.5">Confirm</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-5"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="confirmCancelBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[42px] glass-subtle text-xs font-bold text-slate-700 dark:text-slate-200">Cancel</button>
+        <button id="confirmOkBtn" class="btn-jelly rounded-2xl px-4 py-2.5 min-h-[42px] bg-rose-600 text-white text-xs font-bold shadow-md shadow-rose-500/25">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[110] toast-slide rounded-full px-4 py-2.5 bg-slate-900/92 dark:bg-white/95 text-white dark:text-slate-900 text-xs font-bold shadow-xl backdrop-blur-md"></div>
+
+  <script>
+    const BASE_CITIES = ['Colombo', 'Kandy', 'Galle', 'Negombo', 'Kalutara', 'Kurunegala'];
+    const THEME_KEY = 'ganikawa_pwa_theme_v2';
+    const PIN_KEY = 'ganikawa_pin_v1';
+    const AD_HIDDEN_KEY = 'ganikawa_ad_hidden_v1';
+    const DB_NAME = 'GanikawaDB';
+    const DB_VERSION = 3;
+    const STORE_NAME = 'members';
+    const REEL_STORE = 'reels';
+    const AD_STORE = 'ads';
+
+    const AVATAR_PALETTES = [
+      { id: 'indigo', c1: '#6366f1', c2: '#a855f7' },
+      { id: 'rose', c1: '#f43f5e', c2: '#fb923c' },
+      { id: 'emerald', c1: '#10b981', c2: '#06b6d4' },
+      { id: 'sky', c1: '#0ea5e9', c2: '#6366f1' },
+      { id: 'amber', c1: '#f59e0b', c2: '#ef4444' },
+      { id: 'fuchsia', c1: '#d946ef', c2: '#ec4899' }
+    ];
+
+    /* 1. PWA */
+    function initPWA() {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installAppBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault(); deferredPrompt = e;
+        installBtn.classList.remove('hidden'); installBtn.classList.add('flex');
+      });
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt(); await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.classList.add('hidden'); installBtn.classList.remove('flex');
+      });
+    }
+
+    /* 2. IndexedDB (v3: members, reels, ads) */
+    let dbInstance = null;
+    function openDB() {
+      return new Promise((resolve, reject) => {
+        if (dbInstance) return resolve(dbInstance);
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          if (!db.objectStoreNames.contains(REEL_STORE)) db.createObjectStore(REEL_STORE, { keyPath: 'memberId' });
+          if (!db.objectStoreNames.contains(AD_STORE)) db.createObjectStore(AD_STORE, { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => { dbInstance = e.target.result; resolve(dbInstance); };
+        req.onerror = () => reject(req.error);
+      });
+    }
+    async function dbGetAll(storeName = STORE_NAME) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const req = db.transaction(storeName, 'readonly').objectStore(storeName).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function dbGetOne(id, storeName) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const req = db.transaction(storeName, 'readonly').objectStore(storeName).get(id);
+        req.onsuccess = () => res(req.result || null);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    async function dbPut(record, storeName = STORE_NAME) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function dbDelete(id, storeName = STORE_NAME) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(id);
+        tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function dbReplaceAll(records) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.clear(); records.forEach(r => store.put(r));
+        tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+      });
+    }
+    async function dbGetReel(memberId) { return dbGetOne(memberId, REEL_STORE); }
+
+    /* 3. PIN LOCK ENGINE */
+    let pinBuffer = '';
+    function getSavedPin() { return localStorage.getItem(PIN_KEY) || ''; }
+    function updatePinUI() {
+      const hasPin = !!getSavedPin();
+      document.getElementById('pinStatusLabel').textContent = hasPin ? 'Active (app locks on launch)' : 'Disabled';
+      document.getElementById('lockNowBtn').classList.toggle('hidden', !hasPin);
+      document.getElementById('removePinBtn').classList.toggle('hidden', !hasPin);
+    }
+    function renderPinDots() {
+      document.querySelectorAll('.pin-dot').forEach((dot, i) => {
+        const filled = i < pinBuffer.length;
+        dot.classList.toggle('bg-indigo-500', filled);
+        dot.classList.toggle('border-indigo-500', filled);
+        dot.classList.toggle('scale-110', filled);
+      });
+    }
+    function showPinLock() {
+      if (!getSavedPin()) return;
+      pinBuffer = '';
+      renderPinDots();
+      document.getElementById('pinErrorMsg').classList.add('hidden');
+      document.getElementById('pinLockOverlay').classList.remove('hidden');
+    }
+    function handlePinDigit(d) {
+      if (document.getElementById('pinLockOverlay').classList.contains('hidden')) return;
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += d;
+      renderPinDots();
+      if (pinBuffer.length === 4) {
+        if (pinBuffer === getSavedPin()) {
+          document.getElementById('pinLockOverlay').classList.add('hidden');
+          pinBuffer = ''; renderPinDots();
+        } else {
+          document.getElementById('pinErrorMsg').classList.remove('hidden');
+          const wrap = document.getElementById('pinDotsWrap');
+          wrap.classList.remove('pin-shake'); void wrap.offsetWidth; wrap.classList.add('pin-shake');
+          setTimeout(() => { pinBuffer = ''; renderPinDots(); }, 320);
+        }
+      }
+    }
+    document.querySelectorAll('.pin-key').forEach(btn => btn.addEventListener('click', () => handlePinDigit(btn.dataset.pinKey)));
+    document.getElementById('pinClearBtn').addEventListener('click', () => { pinBuffer = ''; renderPinDots(); document.getElementById('pinErrorMsg').classList.add('hidden'); });
+    document.getElementById('pinBackBtn').addEventListener('click', () => { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); });
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('pinLockOverlay').classList.contains('hidden')) return;
+      if (/^[0-9]$/.test(e.key)) handlePinDigit(e.key);
+      else if (e.key === 'Backspace') { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); }
+    });
+    document.getElementById('pinSetupForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = document.getElementById('newPinInput').value.trim();
+      if (!/^[0-9]{4}$/.test(val)) { showToast('Please enter exactly 4 digits.'); return; }
+      localStorage.setItem(PIN_KEY, val);
+      document.getElementById('newPinInput').value = '';
+      updatePinUI();
+      showToast('4-digit PIN saved.');
+    });
+    document.getElementById('removePinBtn').addEventListener('click', () => {
+      localStorage.removeItem(PIN_KEY);
+      updatePinUI();
+      showToast('PIN lock removed.');
+    });
+    document.getElementById('lockNowBtn').addEventListener('click', () => {
+      document.getElementById('securityModal').classList.add('hidden');
+      showPinLock();
+    });
+
+    /* 4. FLOATING GIF AD WIDGET */
+    let activeAdUrl = null;
+    let hasUploadedAd = false;
+    async function loadFloatingAd() {
+      const rec = await dbGetOne('foreground_ad', AD_STORE);
+      const widget = document.getElementById('floatingAdWidget');
+      const status = document.getElementById('adStatusLabel');
+      const showBtn = document.getElementById('showAdAgainBtn');
+      const removeBtn = document.getElementById('removeAdBtn');
+      const capBar = document.getElementById('floatingAdCaptionBar');
+      const capEl = document.getElementById('floatingAdCaption');
+
+      if (!rec?.blob) {
+        hasUploadedAd = false;
+        widget.classList.add('hidden');
+        status.textContent = 'No GIF uploaded yet';
+        showBtn.classList.add('hidden');
+        removeBtn.classList.add('hidden');
+        return;
+      }
+      hasUploadedAd = true;
+      if (activeAdUrl) URL.revokeObjectURL(activeAdUrl);
+      activeAdUrl = URL.createObjectURL(rec.blob);
+      document.getElementById('floatingAdImg').src = activeAdUrl;
+      document.getElementById('adCaptionInput').value = rec.caption || '';
+      if (rec.caption) { capEl.textContent = rec.caption; capBar.classList.remove('hidden'); }
+      else { capBar.classList.add('hidden'); }
+
+      status.textContent = `Saved: ${rec.name || 'promo.gif'}`;
+      showBtn.classList.remove('hidden');
+      removeBtn.classList.remove('hidden');
+      const isHidden = sessionStorage.getItem(AD_HIDDEN_KEY) === '1';
+      widget.classList.toggle('hidden', isHidden);
+    }
+    document.getElementById('closeFloatingAdBtn').addEventListener('click', () => {
+      document.getElementById('floatingAdWidget').classList.add('hidden');
+      sessionStorage.setItem(AD_HIDDEN_KEY, '1');
+    });
+    document.getElementById('showAdAgainBtn').addEventListener('click', () => {
+      sessionStorage.removeItem(AD_HIDDEN_KEY);
+      if (hasUploadedAd) document.getElementById('floatingAdWidget').classList.remove('hidden');
+      document.getElementById('securityModal').classList.add('hidden');
+    });
+    document.getElementById('adGifInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const caption = document.getElementById('adCaptionInput').value.trim();
+      await dbPut({ id: 'foreground_ad', blob: file, name: file.name, caption }, AD_STORE);
+      sessionStorage.removeItem(AD_HIDDEN_KEY);
+      e.target.value = '';
+      await loadFloatingAd();
+      showToast('Floating ad GIF saved.');
+    });
+    document.getElementById('adCaptionInput').addEventListener('change', async () => {
+      const rec = await dbGetOne('foreground_ad', AD_STORE); if (!rec) return;
+      rec.caption = document.getElementById('adCaptionInput').value.trim();
+      await dbPut(rec, AD_STORE);
+      await loadFloatingAd();
+    });
+    document.getElementById('removeAdBtn').addEventListener('click', async () => {
+      await dbDelete('foreground_ad', AD_STORE);
+      if (activeAdUrl) { URL.revokeObjectURL(activeAdUrl); activeAdUrl = null; }
+      await loadFloatingAd();
+      showToast('Floating ad removed.');
+    });
+
+    /* 5. Helpers & Sample Data */
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function createAvatarDataUrl(name, colorId, label = '') {
+      const p = AVATAR_PALETTES.find(x => x.id === colorId) || AVATAR_PALETTES[0];
+      const initials = (name || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480">
+        <defs><linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${p.c1}"/><stop offset="100%" stop-color="${p.c2}"/></linearGradient></defs>
+        <rect width="600" height="480" fill="url(#bg)"/>
+        <circle cx="490" cy="95" r="125" fill="rgba(255,255,255,0.16)"/>
+        <circle cx="95" cy="410" r="145" fill="rgba(255,255,255,0.12)"/>
+        <circle cx="300" cy="195" r="82" fill="rgba(255,255,255,0.28)"/>
+        <path d="M150 470 C150 352, 218 302, 300 302 C382 302, 450 352, 450 470 Z" fill="rgba(255,255,255,0.24)"/>
+        <text x="300" y="218" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="68" font-weight="800" letter-spacing="2">${escapeHtml(initials)}</text>
+        ${label ? `<text x="300" y="425" text-anchor="middle" fill="rgba(255,255,255,0.88)" font-family="Inter, sans-serif" font-size="24" font-weight="600">${escapeHtml(label)}</text>` : ''}
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+    function compressImageFile(file, maxDim = 1280, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxDim || height > maxDim) {
+              if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+              else { width = Math.round((width * maxDim) / height); height = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = width; canvas.height = height;
+            canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = () => resolve(e.target.result);
+          img.src = e.target.result;
+        };
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+    }
+    function getSampleMembers() {
+      const now = Date.now();
+      return [
+        {
+          id: 'm_col_1', name: 'Maya Perera', age: 26, gender: 'Female', city: 'Colombo',
+          verified: true, tagline: 'Warm dinner dates, effortless charm & total discretion',
+          availability: 'Available Now', rate1h: 'LKR 18k', rate2h: 'LKR 30k', rateNight: 'LKR 65k',
+          height: `5'5"`, build: 'Slim', languages: 'English, Sinhala', hours: '2 PM – 12 AM',
+          phone: '+94770001204', sessionMode: 'Incall & Outcall',
+          services: ['Dinner Dates', 'GFE Companionship', 'Social Events', 'Overnight Stays', 'Relaxation'],
+          tags: ['Verified', 'English', 'Sinhala', 'VIP'],
+          etiquette: 'Please send a brief intro with preferred time at least 1 hour in advance. Cleanliness and respectful conversation always appreciated.',
+          emergencyNote: 'Sister — 077-XXX-1204',
+          bio: 'Hi, I’m Maya — a warm, well-spoken companion based in central Colombo. Clients tell me I’m easiest to unwind with because I never rush a moment. Whether you want a refined dinner partner, a quiet evening in, or an unhurried overnight escape, I bring genuine warmth and polished discretion.',
+          reviews: [{ author: 'D. Silva', rating: 5, comment: 'Punctual, classy, and genuinely wonderful company. Exactly as pictured.', date: 'Dec 2026' }],
+          photos: [createAvatarDataUrl('Maya Perera', 'rose', 'Colombo · Cover'), createAvatarDataUrl('Maya Perera', 'indigo', 'Look 2')],
+          primaryIndex: 0, working: true, paid: true, covered: true, clients: 4, safetyStatus: 'safe',
+          lastCheckIn: new Date(now - 20 * 60000).toISOString(), createdAt: now - 600000
+        },
+        {
+          id: 'm_kan_2', name: 'Kavinda Jay', age: 29, gender: 'Male', city: 'Kandy',
+          verified: true, tagline: 'Charismatic travel partner & attentive evening host',
+          availability: 'On Call', rate1h: 'LKR 15k', rate2h: 'LKR 26k', rateNight: 'LKR 55k',
+          height: `5'11"`, build: 'Athletic', languages: 'English, Sinhala', hours: 'Flexible',
+          phone: '+94710004412', sessionMode: 'Outcall Only',
+          services: ['Travel Companion', 'City Guide', 'Event Plus-One', 'Overnight Stays'],
+          tags: ['Verified', 'Athletic', 'Flexible'],
+          etiquette: 'Outcall bookings require hotel/venue details upfront. Same-day requests welcome with 2 hours notice.',
+          emergencyNote: 'Partner — alert if 2 missed check-ins',
+          bio: 'Hey, I’m Kavinda. Laid-back, athletic, and always well-dressed for the occasion. I specialize in relaxed evenings, weekend getaways around the hill country, and keeping things completely confidential and stress-free.',
+          reviews: [{ author: 'N. K.', rating: 5, comment: 'Very respectful, great sense of humor, and easy to communicate with.', date: 'Nov 2026' }],
+          photos: [createAvatarDataUrl('Kavinda Jay', 'sky', 'Kandy · Cover')],
+          primaryIndex: 0, working: true, paid: false, covered: true, clients: 2, safetyStatus: 'due',
+          lastCheckIn: new Date(now - 145 * 60000).toISOString(), createdAt: now - 500000
+        },
+        {
+          id: 'm_gal_3', name: 'Riya Fernando', age: 24, gender: 'Trans', city: 'Galle',
+          verified: true, tagline: 'Glamorous company & unforgettable coastal evenings',
+          availability: 'Available Now', rate1h: 'LKR 16k', rate2h: 'LKR 28k', rateNight: 'LKR 60k',
+          height: `5'7"`, build: 'Curvy', languages: 'English, Tamil, Sinhala', hours: '4 PM – 2 AM',
+          phone: '+94760009911', sessionMode: 'Incall & Outcall',
+          services: ['VIP Evenings', 'Private Cocktails', 'Couples Welcome', 'Overnight Stays'],
+          tags: ['Verified', 'VIP', 'Events'],
+          etiquette: 'Message first via WhatsApp — no blocked calls. Scheduled bookings take priority on weekends.',
+          emergencyNote: 'Flatmate standby contact',
+          bio: 'I’m Riya, your glamorous escape down south. Known for my vibrant energy, effortless style, and attentive company. I love great music, late-night conversations, and making every meeting feel completely personal.',
+          reviews: [],
+          photos: [createAvatarDataUrl('Riya Fernando', 'fuchsia', 'Galle · Cover'), createAvatarDataUrl('Riya Fernando', 'amber', 'Look 2')],
+          primaryIndex: 0, working: true, paid: true, covered: true, clients: 5, safetyStatus: 'safe',
+          lastCheckIn: new Date(now - 12 * 60000).toISOString(), createdAt: now - 400000
+        }
+      ];
+    }
+
+    /* 6. State & Utilities */
+    let members = [];
+    let reelIds = new Set();
+    let currentPage = 'showcase';
+    let flashIdx = 0;
+    let isFlashFlipped = false;
+    let activeGalleryId = null;
+    let activeGalleryIdx = 0;
+    let activeReelId = null;
+    let activeReelUrl = null;
+    let pendingFormPhotos = [];
+    let pendingReelFile = null;
+    let confirmAction = null;
+
+    function formatTime(iso) {
+      if (!iso) return 'Not checked in';
+      try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch { return '—'; }
+    }
+    function getPrimaryPhoto(m) {
+      if (Array.isArray(m.photos) && m.photos.length) return m.photos[Math.min(Math.max(0, m.primaryIndex || 0), m.photos.length - 1)];
+      return createAvatarDataUrl(m.name, 'indigo', m.city);
+    }
+    function getAvgRating(m) {
+      const revs = m.reviews || [];
+      if (!revs.length) return null;
+      return (revs.reduce((s, r) => s + Number(r.rating || 5), 0) / revs.length).toFixed(1);
+    }
+    function genderBadgeClass(g) {
+      if (g === 'Female') return 'bg-pink-500/15 text-pink-700 dark:text-pink-300 border-pink-500/20';
+      if (g === 'Male') return 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/20';
+      return 'bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/20';
+    }
+    function availBadgeClass(a) {
+      if (a === 'Available Now') return 'bg-emerald-500/90 text-white';
+      if (a === 'On Call') return 'bg-amber-500/90 text-white';
+      return 'bg-slate-600/85 text-white';
+    }
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmAction = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+    function closeConfirm() { document.getElementById('confirmModal').classList.add('hidden'); confirmAction = null; }
+
+    /* 7. Theme & Navigation */
+    function initTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      document.documentElement.classList.toggle('dark', saved === 'dark');
+      document.getElementById('metaThemeColor').setAttribute('content', saved === 'dark' ? '#090d16' : '#6366f1');
+    }
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+      document.getElementById('metaThemeColor').setAttribute('content', isDark ? '#090d16' : '#6366f1');
+    }
+    function switchPage(page) {
+      currentPage = page;
+      document.getElementById('viewShowcase').classList.toggle('hidden', page !== 'showcase');
+      document.getElementById('viewMembers').classList.toggle('hidden', page !== 'members');
+      document.getElementById('viewSafety').classList.toggle('hidden', page !== 'safety');
+      const titles = { showcase: 'Showcase & Flash Cards', members: 'Members Directory', safety: 'Staff Safety Dashboard' };
+      document.getElementById('headerSubtitle').textContent = titles[page];
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.navTarget === page;
+        btn.classList.toggle('bg-slate-900', active); btn.classList.toggle('text-white', active);
+        btn.classList.toggle('dark:bg-indigo-500', active); btn.classList.toggle('shadow-md', active);
+        btn.classList.toggle('text-slate-600', !active); btn.classList.toggle('dark:text-slate-300', !active);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+    function syncCityDropdowns() {
+      const set = new Set(BASE_CITIES);
+      members.forEach(m => { if (m.city) set.add(m.city); });
+      const cities = Array.from(set).sort();
+      const opts = `<option value="all">All Cities</option>` + cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      const mSel = document.getElementById('memberCityFilter'), sSel = document.getElementById('safetyFilterCity'), fSel = document.getElementById('fCitySelect');
+      const pm = mSel.value || 'all', ps = sSel.value || 'all';
+      mSel.innerHTML = opts; sSel.innerHTML = opts;
+      mSel.value = cities.includes(pm) ? pm : 'all'; sSel.value = cities.includes(ps) ? ps : 'all';
+      fSel.innerHTML = cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('') + `<option value="__custom__">+ Other / Custom City</option>`;
+    }
+
+    /* 8. SHOWCASE + SWIPE GESTURES */
+    function getShowcaseList() {
+      const avail = document.getElementById('showcaseFilterAvail').value;
+      return members.filter(m => avail === 'all' || (m.availability || 'Available Now') === avail);
+    }
+    function renderShowcase() {
+      const reelsList = members.filter(m => reelIds.has(m.id) || (m.availability === 'Available Now'));
+      document.getElementById('reelCountLabel').textContent = `${reelIds.size} video reel${reelIds.size === 1 ? '' : 's'}`;
+      document.getElementById('reelsStrip').innerHTML = reelsList.length
+        ? reelsList.map(m => {
+            const hasReel = reelIds.has(m.id);
+            return `
+              <button onclick="${hasReel ? `openReel('${m.id}')` : `openGallery('${m.id}')`}" class="btn-jelly shrink-0 flex flex-col items-center gap-1.5 w-16">
+                <div class="relative p-0.5 rounded-full ${hasReel ? 'bg-gradient-to-tr from-rose-500 via-fuchsia-500 to-amber-400' : 'bg-gradient-to-tr from-emerald-500 to-sky-400'}">
+                  <img src="${getPrimaryPhoto(m)}" alt="${escapeHtml(m.name)}" class="w-14 h-14 rounded-full object-cover border-2 border-white dark:border-slate-900" />
+                  ${hasReel ? `<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center border-2 border-white dark:border-slate-900"><svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7V5Z"/></svg></span>` : ''}
+                </div>
+                <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200 truncate w-full text-center">${escapeHtml(m.name.split(' ')[0])}</span>
+              </button>
+            `;
+          }).join('')
+        : `<p class="text-xs text-slate-500 dark:text-slate-400 py-2">No profiles available yet.</p>`;
+
+      const list = getShowcaseList();
+      const stage = document.getElementById('flashCardStage');
+      const controls = document.getElementById('flashCardControls');
+      if (!list.length) {
+        document.getElementById('flashCounterLabel').textContent = '0 cards';
+        stage.innerHTML = `<div class="glass rounded-3xl h-full flex flex-col items-center justify-center p-8 text-center">
+          <h3 class="text-base font-bold text-slate-900 dark:text-white mb-1">No cards match</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Change the status filter above or add a new profile.</p>
+        </div>`;
+        controls.classList.add('hidden'); return;
+      }
+      controls.classList.remove('hidden');
+      if (flashIdx >= list.length) flashIdx = 0;
+      if (flashIdx < 0) flashIdx = list.length - 1;
+      const m = list[flashIdx];
+      const avail = m.availability || 'Available Now';
+      const hasReel = reelIds.has(m.id);
+      const rating = getAvgRating(m);
+      const services = (m.services || m.tags || []).slice(0, 4);
+      document.getElementById('flashCounterLabel').textContent = `Card ${flashIdx + 1} of ${list.length}`;
+
+      stage.innerHTML = `
+        <div id="swipeShell" class="swipe-shell">
+          <div id="flashFlipInner" class="flip-inner ${isFlashFlipped ? 'is-flipped' : ''}">
+            <div onclick="handleCardTap()" role="button" tabindex="0"
+              class="flip-face rounded-[2rem] overflow-hidden shadow-2xl border border-white/60 dark:border-white/15 cursor-pointer bg-slate-900">
+              <img src="${getPrimaryPhoto(m)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover pointer-events-none" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/25 pointer-events-none"></div>
+              <div class="absolute top-4 left-4 right-4 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="px-3 py-1 rounded-full text-[11px] font-extrabold backdrop-blur-md shadow ${availBadgeClass(avail)}">● ${escapeHtml(avail)}</span>
+                  ${m.verified ? `<span class="px-2 py-1 rounded-full bg-sky-500/90 text-white text-[10px] font-extrabold backdrop-blur-md">✓ Verified</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  ${rating ? `<span class="px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md text-amber-300 text-[11px] font-bold">★ ${rating}</span>` : ''}
+                  ${hasReel ? `<button type="button" onclick="event.stopPropagation(); openReel('${m.id}')" class="btn-jelly px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center gap-1 shadow"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="currentColor"><path d="m8 5 11 7-11 7V5Z"/></svg>Reel</button>` : ''}
+                </div>
+              </div>
+              <div class="absolute bottom-0 inset-x-0 p-5 text-white">
+                <div class="flex items-end justify-between gap-2">
+                  <div class="min-w-0">
+                    <h2 class="text-2xl font-extrabold tracking-tight truncate">${escapeHtml(m.name)}, ${Number(m.age)}</h2>
+                    <p class="text-xs font-medium text-white/85 mt-0.5">${escapeHtml(m.city)} · ${escapeHtml(m.gender)} · ${escapeHtml(m.sessionMode || 'Incall & Outcall')}</p>
+                  </div>
+                  ${m.rate1h ? `<div class="shrink-0 text-right"><span class="block text-[10px] uppercase tracking-wider text-white/70 font-bold">From</span><span class="text-sm font-extrabold text-emerald-300">${escapeHtml(m.rate1h)}</span></div>` : ''}
+                </div>
+                ${m.tagline ? `<p class="text-xs font-semibold text-indigo-100 mt-2.5 line-clamp-2">"${escapeHtml(m.tagline)}"</p>` : ''}
+                <div class="flex flex-wrap gap-1.5 mt-3">
+                  ${services.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-md text-[10px] font-bold">${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <p class="text-[11px] text-white/70 font-semibold mt-3 text-center">Tap to see stats, rates & intro →</p>
+              </div>
+            </div>
+
+            <div onclick="handleCardTap()" role="button" tabindex="0"
+              class="flip-face flip-back glass rounded-[2rem] p-5 flex flex-col justify-between overflow-y-auto cursor-pointer shadow-2xl">
+              <div class="space-y-3.5">
+                <div class="flex items-center justify-between border-b border-slate-200/60 dark:border-white/10 pb-3">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <h2 class="text-xl font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(m.name)}</h2>
+                      ${m.verified ? `<span class="text-sky-500 text-sm font-extrabold">✓</span>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Age ${Number(m.age)} · ${escapeHtml(m.city)} · ${escapeHtml(m.hours || 'Flexible hours')}</p>
+                  </div>
+                  <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold border ${genderBadgeClass(m.gender)}">${escapeHtml(m.gender)}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="glass-subtle rounded-2xl p-2"><span class="block text-[9px] text-slate-500 uppercase font-bold">Height</span><span class="text-xs font-extrabold">${escapeHtml(m.height || '—')}</span></div>
+                  <div class="glass-subtle rounded-2xl p-2"><span class="block text-[9px] text-slate-500 uppercase font-bold">Build</span><span class="text-xs font-extrabold">${escapeHtml(m.build || '—')}</span></div>
+                  <div class="glass-subtle rounded-2xl p-2"><span class="block text-[9px] text-slate-500 uppercase font-bold">Speaks</span><span class="text-[11px] font-extrabold truncate block">${escapeHtml(m.languages || '—')}</span></div>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                  <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold">1 Hr</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rate1h || 'Ask')}</span></div>
+                  <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold">2 Hrs</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rate2h || 'Ask')}</span></div>
+                  <div class="glass-subtle rounded-2xl p-2.5"><span class="block text-[10px] text-slate-500 font-semibold">Night</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rateNight || 'Ask')}</span></div>
+                </div>
+                <div>
+                  <h4 class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">In My Own Words</h4>
+                  <p class="text-xs leading-relaxed text-slate-700 dark:text-slate-200 line-clamp-4">${escapeHtml(m.bio || 'No description added yet.')}</p>
+                </div>
+                ${(m.services?.length) ? `
+                  <div>
+                    <h4 class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">What I Offer</h4>
+                    <div class="flex flex-wrap gap-1.5">
+                      ${m.services.map(s => `<span class="px-2.5 py-0.5 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">${escapeHtml(s)}</span>`).join('')}
+                    </div>
+                  </div>` : ''}
+                ${(m.reviews?.length) ? `
+                  <div class="glass-subtle rounded-2xl p-2.5">
+                    <span class="block text-[10px] font-bold uppercase tracking-wider text-amber-500 mb-0.5">Latest Review · ★ ${rating}</span>
+                    <p class="text-[11px] italic text-slate-700 dark:text-slate-200 line-clamp-2">"${escapeHtml(m.reviews[0].comment)}"</p>
+                  </div>` : ''}
+              </div>
+              <div class="pt-3 mt-3 border-t border-slate-200/60 dark:border-white/10 space-y-2" onclick="event.stopPropagation()">
+                ${buildContactButtons(m)}
+                <button type="button" onclick="toggleFlashFlip()" class="w-full py-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">← Tap to flip back</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    let touchStartX = 0, touchStartY = 0, touchDeltaX = 0, isDraggingCard = false, didSwipe = false;
+    const cardStage = document.getElementById('flashCardStage');
+    cardStage.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button, a, select, input')) return;
+      const t = e.touches[0]; touchStartX = t.clientX; touchStartY = t.clientY;
+      touchDeltaX = 0; isDraggingCard = false; didSwipe = false;
+    }, { passive: true });
+    cardStage.addEventListener('touchmove', (e) => {
+      if (!touchStartX && !touchStartY) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchStartX, dy = t.clientY - touchStartY;
+      if (!isDraggingCard && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) isDraggingCard = true;
+      if (!isDraggingCard) return;
+      touchDeltaX = dx;
+      const shell = document.getElementById('swipeShell');
+      if (shell) {
+        shell.classList.add('is-dragging');
+        const rot = Math.max(-14, Math.min(14, dx * 0.04));
+        shell.style.transform = `translateX(${dx}px) rotate(${rot}deg)`;
+        shell.style.opacity = Math.max(0.55, 1 - Math.abs(dx) / 480);
+      }
+    }, { passive: true });
+    cardStage.addEventListener('touchend', () => {
+      const shell = document.getElementById('swipeShell');
+      if (shell) shell.classList.remove('is-dragging');
+      if (isDraggingCard && Math.abs(touchDeltaX) > 65) {
+        didSwipe = true;
+        const goNext = touchDeltaX < 0;
+        if (shell) {
+          shell.style.transform = `translateX(${goNext ? '-120%' : '120%'}) rotate(${goNext ? -14 : 14}deg)`;
+          shell.style.opacity = '0';
+        }
+        setTimeout(() => { flashIdx += goNext ? 1 : -1; isFlashFlipped = false; renderShowcase(); }, 180);
+      } else if (shell) { shell.style.transform = ''; shell.style.opacity = ''; }
+      isDraggingCard = false; touchDeltaX = 0; touchStartX = 0; touchStartY = 0;
+    });
+    window.handleCardTap = () => { if (didSwipe) { didSwipe = false; return; } toggleFlashFlip(); };
+
+    function buildContactButtons(m) {
+      const cleanPhone = (m.phone || '').replace(/[^\d+]/g, '');
+      const waPhone = cleanPhone.replace(/^\+/, '');
+      if (!cleanPhone) return `<p class="text-[11px] text-center text-slate-400">Add a contact number in Edit to enable Call / WhatsApp / SMS.</p>`;
+      return `
+        <div class="grid grid-cols-3 gap-2">
+          <a href="tel:${escapeHtml(cleanPhone)}" class="btn-jelly min-h-[40px] rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold flex items-center justify-center gap-1">Call</a>
+          <a href="https://wa.me/${escapeHtml(waPhone)}" target="_blank" rel="noopener" class="btn-jelly min-h-[40px] rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1">WhatsApp</a>
+          <a href="sms:${escapeHtml(cleanPhone)}" class="btn-jelly min-h-[40px] rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center justify-center gap-1">SMS</a>
+        </div>
+      `;
+    }
+    window.toggleFlashFlip = () => {
+      isFlashFlipped = !isFlashFlipped;
+      const el = document.getElementById('flashFlipInner');
+      if (el) el.classList.toggle('is-flipped', isFlashFlipped);
+    };
+
+    /* 9. DIRECTORY */
+    function renderMembers() {
+      const q = document.getElementById('memberSearchInput').value.trim().toLowerCase();
+      const city = document.getElementById('memberCityFilter').value;
+      const gender = document.getElementById('memberGenderFilter').value;
+      const avail = document.getElementById('memberAvailFilter').value;
+      document.getElementById('clearMemberFiltersBtn').classList.toggle('hidden', !(q || city !== 'all' || gender !== 'all' || avail !== 'all'));
+      const list = members.filter(m => {
+        if (q) {
+          const hay = [m.name, m.city, m.bio, m.tagline, ...(m.services || []), ...(m.tags || [])].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        if (city !== 'all' && m.city !== city) return false;
+        if (gender !== 'all' && m.gender !== gender) return false;
+        if (avail !== 'all' && (m.availability || 'Available Now') !== avail) return false;
+        return true;
+      });
+      document.getElementById('membersCountLabel').textContent = `Showing ${list.length} of ${members.length} profile${members.length === 1 ? '' : 's'}`;
+      const grid = document.getElementById('membersGrid'), empty = document.getElementById('membersEmpty');
+      if (!list.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(m => {
+        const photoCount = Array.isArray(m.photos) ? m.photos.length : 0;
+        const mAvail = m.availability || 'Available Now';
+        const rating = getAvgRating(m), hasReel = reelIds.has(m.id);
+        return `
+          <article onclick="openGallery('${m.id}')" role="button" tabindex="0"
+            class="glass card-lift rounded-3xl overflow-hidden cursor-pointer flex flex-col focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <div class="relative h-56 w-full overflow-hidden bg-slate-200 dark:bg-slate-800">
+              <img src="${getPrimaryPhoto(m)}" alt="${escapeHtml(m.name)}" class="w-full h-full object-cover transition-transform duration-300 hover:scale-105" />
+              <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold backdrop-blur-md shadow ${availBadgeClass(mAvail)}">● ${escapeHtml(mAvail)}</span>
+              <div class="absolute top-3 right-3 flex items-center gap-1">
+                ${hasReel ? `<span class="px-2 py-1 rounded-full bg-rose-600/95 text-white text-[10px] font-bold">▶ Reel</span>` : ''}
+                <span class="px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md text-white text-[10px] font-bold">${photoCount} img</span>
+              </div>
+              <span class="absolute bottom-3 left-3 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/85 dark:bg-slate-900/80 backdrop-blur-md text-slate-900 dark:text-white text-xs font-bold shadow-sm">${escapeHtml(m.city)}</span>
+              ${m.rate1h ? `<span class="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-emerald-300 text-xs font-extrabold">${escapeHtml(m.rate1h)}</span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col gap-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(m.name)}</h3>
+                    ${m.verified ? `<span class="text-sky-500 text-xs font-extrabold">✓</span>` : ''}
+                  </div>
+                  <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Age ${Number(m.age)} ${rating ? `· <span class="text-amber-500 font-bold">★ ${rating}</span>` : ''}</p>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border ${genderBadgeClass(m.gender)}">${escapeHtml(m.gender)}</span>
+              </div>
+              ${m.tagline ? `<p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">"${escapeHtml(m.tagline)}"</p>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    /* 10. SAFETY */
+    function renderSafety() {
+      const total = members.length, working = members.filter(m => m.working).length, covered = members.filter(m => m.covered).length;
+      const clients = members.reduce((s, m) => s + (Number(m.clients) || 0), 0), paid = members.filter(m => m.paid).length;
+      const safe = members.filter(m => m.safetyStatus === 'safe').length, due = total - safe;
+      document.getElementById('kpiWorking').textContent = working; document.getElementById('kpiOff').textContent = total - working;
+      document.getElementById('kpiCovered').textContent = covered; document.getElementById('kpiUncovered').textContent = total - covered;
+      document.getElementById('kpiClients').textContent = clients; document.getElementById('kpiPaid').textContent = paid;
+      document.getElementById('kpiPending').textContent = total - paid; document.getElementById('kpiSafe').textContent = safe; document.getElementById('kpiDue').textContent = due;
+      document.getElementById('kpiSafetyDot').className = due > 0 ? 'w-2.5 h-2.5 rounded-full bg-rose-500 pulse-dot shadow-[0_0_8px_rgba(244,63,94,0.65)]' : 'w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]';
+      ['navDueBadgeDesktop', 'navDueBadgeMobile'].forEach(id => { const b = document.getElementById(id); b.textContent = due; b.classList.toggle('hidden', due === 0); });
+      const fs = document.getElementById('safetyFilterStatus').value, fp = document.getElementById('safetyFilterPayment').value;
+      const fc = document.getElementById('safetyFilterShift').value, fg = document.getElementById('safetyFilterGender').value, fcity = document.getElementById('safetyFilterCity').value;
+      document.getElementById('clearSafetyFiltersBtn').classList.toggle('hidden', !(fs !== 'all' || fp !== 'all' || fc !== 'all' || fg !== 'all' || fcity !== 'all'));
+      const list = members.filter(m => {
+        if (fs === 'working' && !m.working) return false; if (fs === 'off' && m.working) return false;
+        if (fp === 'paid' && !m.paid) return false; if (fp === 'pending' && m.paid) return false;
+        if (fc === 'covered' && !m.covered) return false; if (fc === 'uncovered' && m.covered) return false;
+        if (fg !== 'all' && m.gender !== fg) return false; if (fcity !== 'all' && m.city !== fcity) return false;
+        return true;
+      });
+      document.getElementById('safetyCountLabel').textContent = `Showing ${list.length} of ${total} staff member${total === 1 ? '' : 's'}`;
+      const grid = document.getElementById('safetyGrid'), empty = document.getElementById('safetyEmpty');
+      if (!list.length) { grid.innerHTML = ''; empty.classList.remove('hidden'); return; }
+      empty.classList.add('hidden');
+      grid.innerHTML = list.map(m => {
+        const isSafe = m.safetyStatus === 'safe';
+        return `
+          <article class="glass rounded-3xl p-4 flex flex-col gap-3.5">
+            <div class="flex items-center gap-3">
+              <img src="${getPrimaryPhoto(m)}" alt="${escapeHtml(m.name)}" onclick="openGallery('${m.id}')" class="w-14 h-14 rounded-2xl object-cover shrink-0 cursor-pointer border border-white/80 dark:border-white/15 shadow-sm" />
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(m.name)}</h3>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                  <span class="text-[11px] font-medium text-slate-500">Age ${Number(m.age)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${genderBadgeClass(m.gender)}">${escapeHtml(m.gender)}</span>
+                  <span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${escapeHtml(m.city)}</span>
+                </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="toggleSafetyField('${m.id}', 'working')" class="btn-jelly min-h-[48px] rounded-2xl px-2 py-2 border ${m.working ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300' : 'bg-slate-500/10 border-slate-400/20 text-slate-600 dark:text-slate-300'}"><span class="block text-[9px] font-bold uppercase opacity-70">Status</span><span class="text-xs font-extrabold">${m.working ? 'Working' : 'Off'}</span></button>
+              <button onclick="toggleSafetyField('${m.id}', 'paid')" class="btn-jelly min-h-[48px] rounded-2xl px-2 py-2 border ${m.paid ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/15 border-amber-500/30 text-amber-800 dark:text-amber-300'}"><span class="block text-[9px] font-bold uppercase opacity-70">Share</span><span class="text-xs font-extrabold">${m.paid ? 'Paid ✓' : 'Pending'}</span></button>
+              <button onclick="toggleSafetyField('${m.id}', 'covered')" class="btn-jelly min-h-[48px] rounded-2xl px-2 py-2 border ${m.covered ? 'bg-sky-500/15 border-sky-500/30 text-sky-800 dark:text-sky-300' : 'bg-slate-500/10 border-slate-400/20 text-slate-600 dark:text-slate-300'}"><span class="block text-[9px] font-bold uppercase opacity-70">Shift</span><span class="text-xs font-extrabold">${m.covered ? 'Covered' : 'Uncov.'}</span></button>
+            </div>
+            <div class="glass-subtle rounded-2xl px-3.5 py-2.5 flex items-center justify-between">
+              <div><span class="block text-[10px] font-bold uppercase text-slate-500">Clients Today</span><span class="text-xl font-extrabold tabular-nums">${Number(m.clients) || 0}</span></div>
+              <div class="flex items-center gap-2">
+                <button onclick="stepClients('${m.id}', -1)" class="btn-jelly w-11 h-11 rounded-2xl bg-white/85 dark:bg-slate-800 font-bold text-xl flex items-center justify-center shadow-sm">−</button>
+                <button onclick="stepClients('${m.id}', 1)" class="btn-jelly w-11 h-11 rounded-2xl bg-slate-900 dark:bg-indigo-500 text-white font-bold text-xl flex items-center justify-center shadow-sm">+</button>
+              </div>
+            </div>
+            <div class="mt-auto rounded-2xl p-3 border ${isSafe ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-rose-500/12 border-rose-500/30'}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full ${isSafe ? 'bg-emerald-500' : 'bg-rose-500 pulse-dot'}"></span><span class="text-xs font-extrabold ${isSafe ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">${isSafe ? 'Safe' : 'Check-in Due'}</span></div>
+                  <p class="text-[11px] text-slate-500 truncate mt-0.5">Last: ${formatTime(m.lastCheckIn)}</p>
+                </div>
+                <button onclick="checkInNow('${m.id}')" class="btn-jelly min-h-[42px] rounded-xl px-3.5 py-2 text-xs font-extrabold ${isSafe ? 'bg-white/85 dark:bg-slate-800 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25' : 'bg-rose-600 text-white shadow-md shadow-rose-500/30'}">Check In Now</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+    function renderAll() { syncCityDropdowns(); renderShowcase(); renderMembers(); renderSafety(); }
+
+    /* 11. Safety, Reel, Gallery & Profile Actions */
+    window.toggleSafetyField = async (id, field) => { const m = members.find(x => x.id === id); if (!m) return; m[field] = !m[field]; await dbPut(m); renderSafety(); };
+    window.stepClients = async (id, delta) => { const m = members.find(x => x.id === id); if (!m) return; m.clients = Math.max(0, (Number(m.clients) || 0) + delta); await dbPut(m); renderSafety(); };
+    window.checkInNow = async (id) => { const m = members.find(x => x.id === id); if (!m) return; m.safetyStatus = 'safe'; m.lastCheckIn = new Date().toISOString(); await dbPut(m); renderSafety(); showToast(`${m.name} checked in safely.`); };
+
+    window.openReel = async (memberId) => {
+      const m = members.find(x => x.id === memberId); const record = await dbGetReel(memberId);
+      if (!m || !record?.blob) { showToast('No reel uploaded yet.'); return; }
+      activeReelId = memberId; if (activeReelUrl) URL.revokeObjectURL(activeReelUrl);
+      activeReelUrl = URL.createObjectURL(record.blob);
+      document.getElementById('reelTitle').textContent = m.name;
+      document.getElementById('reelSubtitle').textContent = `${m.city} · ${m.availability || 'Available Now'}`;
+      const video = document.getElementById('reelVideoPlayer'); video.src = activeReelUrl;
+      document.getElementById('reelModal').classList.remove('hidden'); video.play().catch(() => {});
+    };
+    function closeReel() {
+      const video = document.getElementById('reelVideoPlayer'); video.pause(); video.removeAttribute('src'); video.load();
+      if (activeReelUrl) { URL.revokeObjectURL(activeReelUrl); activeReelUrl = null; }
+      document.getElementById('reelModal').classList.add('hidden');
+    }
+    document.getElementById('closeReelBtn').addEventListener('click', closeReel);
+    document.getElementById('reelViewProfileBtn').addEventListener('click', () => { const id = activeReelId; closeReel(); if (id) openGallery(id); });
+    document.getElementById('reelDeleteBtn').addEventListener('click', () => {
+      const id = activeReelId; if (!id) return;
+      openConfirm('Remove Reel', 'Delete the uploaded video reel?', async () => {
+        await dbDelete(id, REEL_STORE); reelIds.delete(id); closeReel(); renderAll(); showToast('Reel removed.');
+      });
+    });
+
+    window.openGallery = (id) => {
+      const m = members.find(x => x.id === id); if (!m) return;
+      activeGalleryId = id;
+      activeGalleryIdx = Math.min(Math.max(0, m.primaryIndex || 0), Math.max(0, (m.photos?.length || 1) - 1));
+      renderGalleryModal(); document.getElementById('galleryModal').classList.remove('hidden');
+    };
+    function renderGalleryModal() {
+      const m = members.find(x => x.id === activeGalleryId); if (!m) return;
+      const photos = (Array.isArray(m.photos) && m.photos.length) ? m.photos : [createAvatarDataUrl(m.name, 'indigo', m.city)];
+      if (activeGalleryIdx >= photos.length) activeGalleryIdx = 0;
+      document.getElementById('galleryTitle').textContent = m.name;
+      document.getElementById('galleryVerifiedBadge').classList.toggle('hidden', !m.verified);
+      const avail = m.availability || 'Available Now';
+      const ab = document.getElementById('galleryAvailBadge'); ab.textContent = avail; ab.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${availBadgeClass(avail)}`;
+      document.getElementById('gallerySubtitle').textContent = `Age ${m.age} · ${m.gender} · ${m.city}`;
+      document.getElementById('galleryTaglineBox').classList.toggle('hidden', !m.tagline);
+      document.getElementById('galleryTagline').textContent = m.tagline || '';
+      document.getElementById('galleryHeight').textContent = m.height || '—';
+      document.getElementById('galleryBuild').textContent = m.build || '—';
+      document.getElementById('galleryLanguages').textContent = m.languages || '—';
+      document.getElementById('galleryHours').textContent = m.hours || 'Flexible';
+      document.getElementById('galleryBio').textContent = m.bio || 'No description saved yet.';
+      document.getElementById('galleryEtiquette').textContent = m.etiquette || 'Advance notice and respectful communication appreciated.';
+      document.getElementById('galleryEmergency').textContent = m.emergencyNote || 'No safety note saved.';
+      document.getElementById('gallerySessionMode').textContent = m.sessionMode || 'Incall & Outcall';
+      document.getElementById('galleryMainStage').innerHTML = `<img src="${photos[activeGalleryIdx]}" alt="${escapeHtml(m.name)}" class="w-full h-full object-contain" />`;
+      document.getElementById('galleryCounter').textContent = `${activeGalleryIdx + 1} / ${photos.length}`;
+      const isPrimary = activeGalleryIdx === (m.primaryIndex || 0);
+      document.getElementById('galleryPrimaryBadge').classList.toggle('hidden', !isPrimary);
+      document.getElementById('setCoverBtn').classList.toggle('hidden', isPrimary);
+      document.getElementById('galleryPrevBtn').classList.toggle('hidden', photos.length <= 1);
+      document.getElementById('galleryNextBtn').classList.toggle('hidden', photos.length <= 1);
+      document.getElementById('deletePhotoBtn').classList.toggle('hidden', photos.length <= 1);
+      document.getElementById('galleryPlayReelBtn').classList.toggle('hidden', !reelIds.has(m.id));
+      document.getElementById('galleryThumbs').innerHTML = photos.map((src, i) => `
+        <button type="button" onclick="selectGalleryPhoto(${i})" class="btn-jelly shrink-0 w-16 h-16 rounded-2xl overflow-hidden border-2 ${i === activeGalleryIdx ? 'border-indigo-500 scale-105' : 'border-transparent opacity-70'}"><img src="${src}" class="w-full h-full object-cover" /></button>
+      `).join('');
+      document.getElementById('galleryContactBar').innerHTML = buildContactButtons(m);
+      document.getElementById('galleryRatesGrid').innerHTML = `
+        <div class="rounded-xl bg-white/60 dark:bg-slate-800/60 p-2"><span class="block text-[10px] text-slate-500 font-semibold">1 Hour</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rate1h || 'Ask')}</span></div>
+        <div class="rounded-xl bg-white/60 dark:bg-slate-800/60 p-2"><span class="block text-[10px] text-slate-500 font-semibold">2 Hours</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rate2h || 'Ask')}</span></div>
+        <div class="rounded-xl bg-white/60 dark:bg-slate-800/60 p-2"><span class="block text-[10px] text-slate-500 font-semibold">Overnight</span><span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">${escapeHtml(m.rateNight || 'Ask')}</span></div>
+      `;
+      const svcList = (m.services && m.services.length) ? m.services : (m.tags || []);
+      document.getElementById('galleryServicesBox').classList.toggle('hidden', !svcList.length);
+      document.getElementById('galleryServicesWrap').innerHTML = svcList.map(t => `<span class="px-2.5 py-1 rounded-full bg-indigo-500/12 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">${escapeHtml(t)}</span>`).join('');
+      const revs = m.reviews || [], avg = getAvgRating(m);
+      document.getElementById('galleryReviewCount').textContent = avg ? `★ ${avg} (${revs.length})` : 'No reviews yet';
+      document.getElementById('galleryReviewsList').innerHTML = revs.length
+        ? revs.map(r => `<div class="rounded-xl bg-white/60 dark:bg-slate-800/60 p-2.5"><div class="flex items-center justify-between text-[11px] mb-1"><span class="font-bold text-slate-800 dark:text-white">${escapeHtml(r.author)} <span class="text-slate-400 font-medium">· ${escapeHtml(r.date || '')}</span></span><span class="text-amber-500 font-bold">${'★'.repeat(Number(r.rating || 5))}</span></div><p class="text-xs text-slate-600 dark:text-slate-300">${escapeHtml(r.comment)}</p></div>`).join('')
+        : `<p class="text-xs text-slate-500 italic">Be the first to add a testimonial below.</p>`;
+    }
+    window.selectGalleryPhoto = (i) => { activeGalleryIdx = i; renderGalleryModal(); };
+    document.getElementById('galleryPrevBtn').addEventListener('click', () => { const m = members.find(x => x.id === activeGalleryId); if (!m?.photos?.length) return; activeGalleryIdx = (activeGalleryIdx - 1 + m.photos.length) % m.photos.length; renderGalleryModal(); });
+    document.getElementById('galleryNextBtn').addEventListener('click', () => { const m = members.find(x => x.id === activeGalleryId); if (!m?.photos?.length) return; activeGalleryIdx = (activeGalleryIdx + 1) % m.photos.length; renderGalleryModal(); });
+    document.getElementById('galleryPlayReelBtn').addEventListener('click', () => openReel(activeGalleryId));
+    document.getElementById('setCoverBtn').addEventListener('click', async () => { const m = members.find(x => x.id === activeGalleryId); if (!m) return; m.primaryIndex = activeGalleryIdx; await dbPut(m); renderGalleryModal(); renderAll(); showToast('Cover photo updated.'); });
+    document.getElementById('deletePhotoBtn').addEventListener('click', () => {
+      const m = members.find(x => x.id === activeGalleryId); if (!m || (m.photos?.length || 0) <= 1) return;
+      openConfirm('Delete Photo', 'Remove this photo?', async () => {
+        m.photos.splice(activeGalleryIdx, 1); if (m.primaryIndex >= m.photos.length) m.primaryIndex = 0;
+        activeGalleryIdx = Math.max(0, activeGalleryIdx - 1); await dbPut(m); renderGalleryModal(); renderAll(); showToast('Photo removed.');
+      });
+    });
+    document.getElementById('galleryAddPhotosInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []); const m = members.find(x => x.id === activeGalleryId); if (!files.length || !m) return;
+      if (!Array.isArray(m.photos)) m.photos = [];
+      for (const f of files) m.photos.push(await compressImageFile(f));
+      activeGalleryIdx = m.photos.length - 1; await dbPut(m); e.target.value = ''; renderGalleryModal(); renderAll(); showToast(`Added ${files.length} photo(s).`);
+    });
+    document.getElementById('galleryAddReelInput').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0]; if (!file || !activeGalleryId) return;
+      await dbPut({ memberId: activeGalleryId, blob: file, name: file.name, type: file.type }, REEL_STORE);
+      reelIds.add(activeGalleryId); e.target.value = ''; renderGalleryModal(); renderAll(); showToast('Video reel saved.');
+    });
+    document.getElementById('addReviewForm').addEventListener('submit', async (e) => {
+      e.preventDefault(); const m = members.find(x => x.id === activeGalleryId); if (!m) return;
+      const author = document.getElementById('revAuthor').value.trim(), rating = Number(document.getElementById('revRating').value), comment = document.getElementById('revComment').value.trim();
+      if (!author || !comment) return;
+      if (!Array.isArray(m.reviews)) m.reviews = [];
+      m.reviews.unshift({ author, rating, comment, date: new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) });
+      await dbPut(m); e.target.reset(); renderGalleryModal(); renderAll(); showToast('Testimonial added.');
+    });
+    document.getElementById('galleryEditBtn').addEventListener('click', () => { const id = activeGalleryId; document.getElementById('galleryModal').classList.add('hidden'); openEditProfileModal(id); });
+    document.getElementById('galleryDeleteProfileBtn').addEventListener('click', () => {
+      const m = members.find(x => x.id === activeGalleryId); if (!m) return;
+      openConfirm('Delete Profile', `Permanently delete "${m.name}"?`, async () => {
+        await dbDelete(m.id); await dbDelete(m.id, REEL_STORE); reelIds.delete(m.id);
+        members = members.filter(x => x.id !== m.id); document.getElementById('galleryModal').classList.add('hidden'); renderAll(); showToast(`${m.name} deleted.`);
+      });
+    });
+
+    function openAddProfileModal() {
+      document.getElementById('profileModalTitle').textContent = 'Add Profile';
+      document.getElementById('profileForm').reset(); document.getElementById('editProfileId').value = '';
+      document.getElementById('fAge').value = 24; document.getElementById('customCityWrap').classList.add('hidden');
+      document.getElementById('formError').classList.add('hidden'); pendingFormPhotos = []; pendingReelFile = null;
+      document.getElementById('fReelName').textContent = 'No video selected'; updateFormPhotosPreview();
+      document.getElementById('profileModal').classList.remove('hidden');
+    }
+    function openEditProfileModal(id) {
+      const m = members.find(x => x.id === id); if (!m) return;
+      document.getElementById('profileModalTitle').textContent = 'Edit Profile';
+      document.getElementById('editProfileId').value = m.id; document.getElementById('fName').value = m.name;
+      document.getElementById('fAge').value = m.age; document.getElementById('fGender').value = m.gender;
+      document.getElementById('fVerified').checked = !!m.verified; document.getElementById('fTagline').value = m.tagline || '';
+      document.getElementById('fAvailability').value = m.availability || 'Available Now';
+      document.getElementById('fHeight').value = m.height || ''; document.getElementById('fBuild').value = m.build || '';
+      document.getElementById('fLanguages').value = m.languages || ''; document.getElementById('fRate1h').value = m.rate1h || '';
+      document.getElementById('fRate2h').value = m.rate2h || ''; document.getElementById('fRateNight').value = m.rateNight || '';
+      document.getElementById('fPhone').value = m.phone || ''; document.getElementById('fHours').value = m.hours || '';
+      document.getElementById('fSessionMode').value = m.sessionMode || 'Incall & Outcall';
+      document.getElementById('fServices').value = (m.services || m.tags || []).join(', ');
+      document.getElementById('fBio').value = m.bio || ''; document.getElementById('fEtiquette').value = m.etiquette || '';
+      document.getElementById('fEmergency').value = m.emergencyNote || ''; document.getElementById('formError').classList.add('hidden');
+      const citySel = document.getElementById('fCitySelect');
+      if (Array.from(citySel.options).some(o => o.value === m.city)) { citySel.value = m.city; document.getElementById('customCityWrap').classList.add('hidden'); }
+      else { citySel.value = '__custom__'; document.getElementById('fCustomCity').value = m.city || ''; document.getElementById('customCityWrap').classList.remove('hidden'); }
+      pendingFormPhotos = []; pendingReelFile = null;
+      document.getElementById('fPhotosCount').textContent = `${m.photos?.length || 0} existing photo(s) kept`;
+      document.getElementById('fReelName').textContent = reelIds.has(m.id) ? 'Existing reel kept (choose to replace)' : 'No video selected';
+      document.getElementById('fPhotosPreview').innerHTML = ''; document.getElementById('profileModal').classList.remove('hidden');
+    }
+    function updateFormPhotosPreview() {
+      const countEl = document.getElementById('fPhotosCount'), wrap = document.getElementById('fPhotosPreview');
+      if (!pendingFormPhotos.length) { countEl.textContent = 'Default avatar if empty'; wrap.innerHTML = ''; return; }
+      countEl.textContent = `${pendingFormPhotos.length} photo(s) ready`;
+      wrap.innerHTML = pendingFormPhotos.map((src, i) => `<div class="relative shrink-0 w-14 h-14 rounded-xl overflow-hidden border border-white/70"><img src="${src}" class="w-full h-full object-cover" /><button type="button" onclick="removePendingPhoto(${i})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/65 text-white text-[10px] font-bold flex items-center justify-center">×</button></div>`).join('');
+    }
+    window.removePendingPhoto = (i) => { pendingFormPhotos.splice(i, 1); updateFormPhotosPreview(); };
+    document.getElementById('fCitySelect').addEventListener('change', (e) => { document.getElementById('customCityWrap').classList.toggle('hidden', e.target.value !== '__custom__'); });
+    document.getElementById('fPhotosInput').addEventListener('change', async (e) => { for (const f of Array.from(e.target.files || [])) pendingFormPhotos.push(await compressImageFile(f)); e.target.value = ''; updateFormPhotosPreview(); });
+    document.getElementById('fReelInput').addEventListener('change', (e) => { pendingReelFile = e.target.files?.[0] || null; document.getElementById('fReelName').textContent = pendingReelFile ? pendingReelFile.name : 'No video selected'; });
+    document.getElementById('profileForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('formError');
+      const name = document.getElementById('fName').value.trim(), age = Number(document.getElementById('fAge').value), gender = document.getElementById('fGender').value;
+      const verified = document.getElementById('fVerified').checked, tagline = document.getElementById('fTagline').value.trim();
+      const availability = document.getElementById('fAvailability').value, citySel = document.getElementById('fCitySelect').value;
+      const city = citySel === '__custom__' ? document.getElementById('fCustomCity').value.trim() : citySel;
+      const height = document.getElementById('fHeight').value.trim(), build = document.getElementById('fBuild').value.trim(), languages = document.getElementById('fLanguages').value.trim();
+      const rate1h = document.getElementById('fRate1h').value.trim(), rate2h = document.getElementById('fRate2h').value.trim(), rateNight = document.getElementById('fRateNight').value.trim();
+      const phone = document.getElementById('fPhone').value.trim(), hours = document.getElementById('fHours').value.trim(), sessionMode = document.getElementById('fSessionMode').value;
+      const services = document.getElementById('fServices').value.split(',').map(t => t.trim()).filter(Boolean);
+      const bio = document.getElementById('fBio').value.trim(), etiquette = document.getElementById('fEtiquette').value.trim(), emergencyNote = document.getElementById('fEmergency').value.trim();
+      if (!name || !age || age < 18 || !city) { errEl.textContent = 'Please provide a valid name, age (18+), and city.'; errEl.classList.remove('hidden'); return; }
+      const editId = document.getElementById('editProfileId').value; let targetId = editId;
+      const fields = { name, age, gender, verified, tagline, city, availability, height, build, languages, rate1h, rate2h, rateNight, phone, hours, sessionMode, services, tags: services, bio, etiquette, emergencyNote };
+      if (editId) {
+        const m = members.find(x => x.id === editId);
+        if (m) { Object.assign(m, fields); if (pendingFormPhotos.length) m.photos = [...(m.photos || []), ...pendingFormPhotos]; await dbPut(m); showToast(`${name} updated.`); }
+      } else {
+        targetId = 'm_' + Date.now();
+        const palette = AVATAR_PALETTES[Math.floor(Math.random() * AVATAR_PALETTES.length)].id;
+        const photos = pendingFormPhotos.length ? pendingFormPhotos : [createAvatarDataUrl(name, palette, `${city} · Cover`)];
+        const newMember = { id: targetId, ...fields, reviews: [], photos, primaryIndex: 0, working: availability === 'Available Now', paid: false, covered: false, clients: 0, safetyStatus: 'due', lastCheckIn: '', createdAt: Date.now() };
+        await dbPut(newMember); members.unshift(newMember); showToast(`${name} added.`);
+      }
+      if (pendingReelFile && targetId) { await dbPut({ memberId: targetId, blob: pendingReelFile, name: pendingReelFile.name, type: pendingReelFile.type }, REEL_STORE); reelIds.add(targetId); }
+      document.getElementById('profileModal').classList.add('hidden'); renderAll();
+    });
+
+    /* 12. Backup & Reset */
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(members, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob); const a = document.createElement('a');
+      a.href = url; a.download = `ganikawa-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); showToast('Backup JSON downloaded.');
+    }
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJsonBackup);
+    document.getElementById('safetyBackupBtn').addEventListener('click', exportJsonBackup);
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result); if (!Array.isArray(parsed)) throw new Error();
+          await dbReplaceAll(parsed); members = parsed; document.getElementById('backupModal').classList.add('hidden'); renderAll(); showToast(`Restored ${parsed.length} profiles.`);
+        } catch { showToast('Invalid JSON backup file.'); }
+      };
+      reader.readAsText(file); e.target.value = '';
+    });
+    document.getElementById('newDayResetBtn').addEventListener('click', () => {
+      openConfirm('New Day Reset', 'Reset daily status, payments, coverage, client counts, and check-ins? Profiles, photos, reels, rates, and testimonials are kept.', async () => {
+        for (const m of members) { m.working = false; m.paid = false; m.covered = false; m.clients = 0; m.safetyStatus = 'due'; m.lastCheckIn = ''; }
+        await dbReplaceAll(members); renderAll(); showToast('Daily counters reset.');
+      });
+    });
+
+    /* 13. Listeners & Boot */
+    document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.navTarget)));
+    document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+    document.getElementById('addProfileBtn').addEventListener('click', openAddProfileModal);
+    document.getElementById('closeProfileModalBtn').addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+    document.getElementById('cancelProfileModalBtn').addEventListener('click', () => document.getElementById('profileModal').classList.add('hidden'));
+    document.getElementById('closeGalleryBtn').addEventListener('click', () => document.getElementById('galleryModal').classList.add('hidden'));
+    document.getElementById('galleryDoneBtn').addEventListener('click', () => document.getElementById('galleryModal').classList.add('hidden'));
+    document.getElementById('openSecurityBtn').addEventListener('click', () => { updatePinUI(); document.getElementById('securityModal').classList.remove('hidden'); });
+    document.getElementById('closeSecurityModalBtn').addEventListener('click', () => document.getElementById('securityModal').classList.add('hidden'));
+    document.getElementById('openBackupBtn').addEventListener('click', () => document.getElementById('backupModal').classList.remove('hidden'));
+    document.getElementById('closeBackupModalBtn').addEventListener('click', () => document.getElementById('backupModal').classList.add('hidden'));
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => { if (confirmAction) confirmAction(); closeConfirm(); });
+    document.getElementById('showcaseFilterAvail').addEventListener('change', () => { flashIdx = 0; isFlashFlipped = false; renderShowcase(); });
+    document.getElementById('flashFlipBtn').addEventListener('click', () => toggleFlashFlip());
+    document.getElementById('flashPrevBtn').addEventListener('click', () => { flashIdx--; isFlashFlipped = false; renderShowcase(); });
+    document.getElementById('flashNextBtn').addEventListener('click', () => { flashIdx++; isFlashFlipped = false; renderShowcase(); });
+    document.getElementById('flashOpenGalleryBtn').addEventListener('click', () => { const list = getShowcaseList(); if (list[flashIdx]) openGallery(list[flashIdx].id); });
+    ['memberSearchInput', 'memberCityFilter', 'memberGenderFilter', 'memberAvailFilter'].forEach(id => document.getElementById(id).addEventListener(id === 'memberSearchInput' ? 'input' : 'change', renderMembers));
+    const resetMembers = () => { document.getElementById('memberSearchInput').value = ''; document.getElementById('memberCityFilter').value = 'all'; document.getElementById('memberGenderFilter').value = 'all'; document.getElementById('memberAvailFilter').value = 'all'; renderMembers(); };
+    document.getElementById('clearMemberFiltersBtn').addEventListener('click', resetMembers);
+    document.getElementById('emptyMembersResetBtn').addEventListener('click', resetMembers);
+    ['safetyFilterStatus', 'safetyFilterPayment', 'safetyFilterShift', 'safetyFilterGender', 'safetyFilterCity'].forEach(id => document.getElementById(id).addEventListener('change', renderSafety));
+    const resetSafety = () => { ['safetyFilterStatus','safetyFilterPayment','safetyFilterShift','safetyFilterGender','safetyFilterCity'].forEach(id => document.getElementById(id).value = 'all'); renderSafety(); };
+    document.getElementById('clearSafetyFiltersBtn').addEventListener('click', resetSafety);
+    document.getElementById('emptySafetyResetBtn').addEventListener('click', resetSafety);
+    ['galleryModal','profileModal','backupModal','confirmModal','reelModal','securityModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) { if (id === 'reelModal') closeReel(); else document.getElementById(id).classList.add('hidden'); }
+      });
+    });
+
+    async function bootstrap() {
+      initPWA(); initTheme(); updatePinUI();
+      if (getSavedPin()) showPinLock();
+      try {
+        const stored = await dbGetAll(STORE_NAME);
+        if (stored && stored.length) members = stored.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        else { members = getSampleMembers(); await dbReplaceAll(members); }
+        const reels = await dbGetAll(REEL_STORE);
+        reelIds = new Set(reels.map(r => r.memberId));
+        await loadFloatingAd();
+      } catch (e) {
+        console.warn('IndexedDB fallback:', e);
+        members = getSampleMembers();
+      }
+      switchPage('showcase');
+    }
+    bootstrap();
+  </script>
+</body>
+</html>
